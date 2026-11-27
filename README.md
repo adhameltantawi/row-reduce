@@ -18,6 +18,7 @@ A clean desktop application built with **Python** and **PyQt5** to solve systems
 - `main.py` — PyQt5 graphical user interface and custom matrix renderer.
 - `solver.py` — Equation/matrix parsing, REF/RREF elimination engine, parametric back-substitution, and solution verification.
 - `test_solver.py` — Unit tests for parsing, elimination, and edge cases.
+- `project_guide.html` — Visual Arabic guide explaining the codebase, functions, and program flow step by step.
 - `requirements.txt` — Python package dependencies.
 
 ## Getting Started

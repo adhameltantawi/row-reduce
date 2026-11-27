@@ -7,26 +7,26 @@ DEFAULT_VARS = ["x", "y", "z", "w", "v", "u", "t", "s", "r"]
 
 
 def get_variable_names(count):
-    """Return variable names for `count` unknowns."""
+    """Return the ordered list of variable names (x, y, z, ...) for `count` unknowns."""
     if count < 1 or count > len(DEFAULT_VARS):
         raise ValueError(f"Number of variables must be between 1 and {len(DEFAULT_VARS)}.")
     return DEFAULT_VARS[:count]
 
 
 def clone_matrix(matrix):
-    """Return a deep copy of a 2D list."""
+    """Create a deep copy of a 2D matrix so step snapshots never share row references."""
     return [row[:] for row in matrix]
 
 
 def format_number(value):
-    """Format a Fraction cleanly for display."""
+    """Convert a Fraction into a clean string ('3' for whole numbers, '3/2' for fractions)."""
     if value.denominator == 1:
         return str(value.numerator)
     return f"{value.numerator}/{value.denominator}"
 
 
 def format_parenthesized(value):
-    """Wrap negative or fractional values in parentheses for formulas."""
+    """Wrap negative or fractional numbers in parentheses for readable operation labels."""
     text = format_number(value)
     if value < 0 or value.denominator != 1:
         return f"({text})"
@@ -34,21 +34,21 @@ def format_parenthesized(value):
 
 
 def format_term(coeff, var_name):
-    """Format a positive coefficient * variable term."""
+    """Format a positive coefficient multiplied by a variable (omitting '1*' when coeff == 1)."""
     if coeff == 1:
         return var_name
     return f"{format_parenthesized(coeff)}*{var_name}"
 
 
 def format_row_elimination(target_row, factor, pivot_row):
-    """Return a readable row operation label like R2 = R2 - 3 * R1."""
+    """Build a human-readable row operation string such as 'R2 = R2 - 3 * R1'."""
     if factor > 0:
         return f"R{target_row + 1} = R{target_row + 1} - {format_parenthesized(factor)} * R{pivot_row + 1}"
     return f"R{target_row + 1} = R{target_row + 1} + {format_parenthesized(-factor)} * R{pivot_row + 1}"
 
 
 def parse_number(token):
-    """Parse an integer, decimal, or fraction string into a Fraction."""
+    """Parse an integer, decimal, or fraction string into an exact Fraction."""
     cleaned = token.strip().replace("\u2212", "-")
     if not cleaned:
         raise ValueError("Missing numeric value.")
@@ -70,14 +70,14 @@ def parse_number(token):
 
 
 def parse_cell(text):
-    """Parse a single matrix cell entry into a Fraction."""
+    """Validate and parse a single matrix grid cell string into a Fraction."""
     if text is None or text.strip() == "":
         raise ValueError("Cell cannot be empty.")
     return parse_number(text)
 
 
-def _parse_side(expr, var_names):
-    """Parse one side of an equation into (variable_coeffs, constant_term)."""
+def parse_equation_side(expr, var_names):
+    """Parse one side of a linear equation into (variable_coefficients, constant_sum)."""
     terms = re.findall(r"[+-]?[^+-]+", expr)
     if not terms or "".join(terms) != expr:
         raise ValueError("Invalid '+' or '-' placement in equation.")
@@ -86,12 +86,10 @@ def _parse_side(expr, var_names):
     constant = Fraction(0)
 
     for raw_term in terms:
-        # Case 1: pure numeric constant (e.g. 5, -3/2, +0.5)
         if not re.search(r"[a-z]", raw_term):
             constant += parse_number(raw_term)
             continue
 
-        # Case 2: variable divided by constant (e.g. x/2, -y/3.5)
         div_match = re.fullmatch(r"([+-]?)([a-z])/([\d.]+)", raw_term)
         if div_match:
             sign, letter, denom_str = div_match.groups()
@@ -106,7 +104,6 @@ def _parse_side(expr, var_names):
             coeffs[var_names.index(letter)] += coef
             continue
 
-        # Case 3: optional coefficient followed by variable (e.g. 2x, -y, 3/4*z, 0.5w)
         var_match = re.fullmatch(r"([+-]?)([\d./]*)\*?([a-z])", raw_term)
         if var_match:
             sign, num_str, letter = var_match.groups()
@@ -124,12 +121,7 @@ def _parse_side(expr, var_names):
 
 
 def parse_equation(text, num_vars):
-    """
-    Parse a linear equation string into an augmented matrix row [a1, ..., am, b].
-
-    Supports variables and constants on either side of '=', fractions, decimals,
-    and terms like x/2 or 0.5*y.
-    """
+    """Parse a full equation string into an augmented matrix row [a1, ..., am, b]."""
     var_names = get_variable_names(num_vars)
     normalized = re.sub(r"\s+", "", text).replace("\u2212", "-").lower()
 
@@ -142,16 +134,16 @@ def parse_equation(text, num_vars):
     if not left or not right:
         raise ValueError("Both sides of '=' must be non-empty.")
 
-    left_coeffs, left_const = _parse_side(left, var_names)
-    right_coeffs, right_const = _parse_side(right, var_names)
+    left_coeffs, left_const = parse_equation_side(left, var_names)
+    right_coeffs, right_const = parse_equation_side(right, var_names)
 
-    # Move all variables to LHS and constants to RHS: (left_coeffs - right_coeffs) * x = right_const - left_const
+    # Move variable terms to LHS and constant terms to RHS
     row = [l - r for l, r in zip(left_coeffs, right_coeffs)]
     row.append(right_const - left_const)
     return row
 
 
-def _make_step(
+def create_step(
     matrix,
     description,
     operation="",
@@ -161,6 +153,7 @@ def _make_step(
     target_rows=None,
     pivots=None,
 ):
+    """Package a single elimination step snapshot with its description and UI highlight metadata."""
     return {
         "matrix": clone_matrix(matrix),
         "description": description,
@@ -173,10 +166,189 @@ def _make_step(
     }
 
 
-def _format_affine_expression(expr, var_names):
-    """Format {None: const, col_idx: coeff} cleanly without redundant '0 +'."""
+def validate_augmented_matrix(matrix):
+    """Ensure the augmented matrix is non-empty, rectangular, and has at least one variable column."""
+    if not matrix or not matrix[0]:
+        raise ValueError("Matrix cannot be empty.")
+
+    num_cols = len(matrix[0])
+    if num_cols < 2:
+        raise ValueError("Augmented matrix must have at least 1 variable column and 1 constant column.")
+    if any(len(row) != num_cols for row in matrix):
+        raise ValueError("All rows in the matrix must have the same length.")
+
+
+def find_pivot_row(matrix, start_row, col):
+    """Find the first row at or below `start_row` with a nonzero entry in `col`, or return None."""
+    for row_idx in range(start_row, len(matrix)):
+        if matrix[row_idx][col] != 0:
+            return row_idx
+    return None
+
+
+def swap_rows(matrix, row_a, row_b):
+    """Swap two rows of the matrix in place."""
+    matrix[row_a], matrix[row_b] = matrix[row_b], matrix[row_a]
+
+
+def normalize_pivot_row(matrix, row_idx, col):
+    """Divide `row_idx` by its pivot entry at `col` so the pivot becomes 1, returning the old pivot."""
+    pivot = matrix[row_idx][col]
+    if pivot != 1:
+        matrix[row_idx] = [val / pivot for val in matrix[row_idx]]
+    return pivot
+
+
+def eliminate_entry(matrix, target_row, pivot_row, col):
+    """Zero out `matrix[target_row][col]` using `pivot_row` (whose pivot is 1) and return the factor."""
+    factor = matrix[target_row][col]
+    if factor != 0:
+        matrix[target_row] = [a - factor * b for a, b in zip(matrix[target_row], matrix[pivot_row])]
+    return factor
+
+
+def forward_elimination(matrix, var_names, steps):
+    """Run forward elimination to reach Row Echelon Form (REF) and return the list of pivot positions."""
+    num_rows = len(matrix)
+    num_vars = len(var_names)
+    pivots = []
+    pivot_row = 0
+
+    for col in range(num_vars):
+        if pivot_row == num_rows:
+            break
+
+        found_row = find_pivot_row(matrix, pivot_row, col)
+        if found_row is None:
+            steps.append(
+                create_step(
+                    matrix,
+                    f"Column {col + 1} ({var_names[col]}) has only zeros from row {pivot_row + 1} downward; skip.",
+                    kind="skip",
+                    col=col,
+                    pivots=pivots,
+                )
+            )
+            continue
+
+        if found_row != pivot_row:
+            swap_rows(matrix, pivot_row, found_row)
+            steps.append(
+                create_step(
+                    matrix,
+                    f"Swap R{pivot_row + 1} and R{found_row + 1} to place a nonzero pivot in row {pivot_row + 1}.",
+                    operation=f"R{pivot_row + 1} <-> R{found_row + 1}",
+                    kind="swap",
+                    col=col,
+                    pivot_row=pivot_row,
+                    target_rows=[found_row],
+                    pivots=pivots,
+                )
+            )
+
+        old_pivot = normalize_pivot_row(matrix, pivot_row, col)
+        active_pivots = pivots + [(pivot_row, col)]
+        if old_pivot != 1:
+            steps.append(
+                create_step(
+                    matrix,
+                    f"Scale row {pivot_row + 1} by 1/{format_parenthesized(old_pivot)} so the leading pivot becomes 1.",
+                    operation=f"R{pivot_row + 1} = R{pivot_row + 1} / {format_parenthesized(old_pivot)}",
+                    kind="scale",
+                    col=col,
+                    pivot_row=pivot_row,
+                    pivots=active_pivots,
+                )
+            )
+        else:
+            steps.append(
+                create_step(
+                    matrix,
+                    f"Pivot at (R{pivot_row + 1}, {var_names[col]}) is already 1.",
+                    kind="pivot",
+                    col=col,
+                    pivot_row=pivot_row,
+                    pivots=active_pivots,
+                )
+            )
+
+        for target_row in range(pivot_row + 1, num_rows):
+            factor = eliminate_entry(matrix, target_row, pivot_row, col)
+            if factor != 0:
+                steps.append(
+                    create_step(
+                        matrix,
+                        f"Eliminate entry below pivot in row {target_row + 1}.",
+                        operation=format_row_elimination(target_row, factor, pivot_row),
+                        kind="eliminate",
+                        col=col,
+                        pivot_row=pivot_row,
+                        target_rows=[target_row],
+                        pivots=active_pivots,
+                    )
+                )
+
+        pivots = active_pivots
+        pivot_row += 1
+
+    return pivots
+
+
+def backward_elimination(matrix, pivots, steps):
+    """Clear all nonzero entries above every pivot to reach Reduced Row Echelon Form (RREF)."""
+    for pivot_row, pivot_col in reversed(pivots):
+        for target_row in range(pivot_row):
+            factor = eliminate_entry(matrix, target_row, pivot_row, pivot_col)
+            if factor != 0:
+                steps.append(
+                    create_step(
+                        matrix,
+                        f"Eliminate entry above pivot in row {target_row + 1}.",
+                        operation=format_row_elimination(target_row, factor, pivot_row),
+                        kind="eliminate",
+                        col=pivot_col,
+                        pivot_row=pivot_row,
+                        target_rows=[target_row],
+                        pivots=pivots,
+                    )
+                )
+
+
+def find_inconsistent_row(matrix, num_vars):
+    """Return the index of the first contradictory row (0 = nonzero), or None if consistent."""
+    for idx, row in enumerate(matrix):
+        if all(val == 0 for val in row[:num_vars]) and row[num_vars] != 0:
+            return idx
+    return None
+
+
+def build_parametric_expressions(matrix, pivots, num_vars):
+    """Compute exact affine expressions {None: const, free_col: coeff} for every variable via back-substitution."""
+    pivot_cols = {col for _, col in pivots}
+    free_cols = [col for col in range(num_vars) if col not in pivot_cols]
+
+    expressions = {col: {col: Fraction(1)} for col in free_cols}
+    for row_idx, col_idx in reversed(pivots):
+        expr = {None: matrix[row_idx][num_vars]}
+        for j in range(col_idx + 1, num_vars):
+            coef = matrix[row_idx][j]
+            if coef == 0:
+                continue
+            for key, sub_val in expressions[j].items():
+                expr[key] = expr.get(key, Fraction(0)) - coef * sub_val
+        expressions[col_idx] = expr
+
+    return expressions, free_cols
+
+
+def format_affine_expression(expr, var_names):
+    """Format an affine variable expression cleanly without redundant '0 +' prefixes."""
     const = expr.get(None, Fraction(0))
-    free_items = [(col, coef) for col, coef in sorted(expr.items(), key=lambda kv: (-1 if kv[0] is None else kv[0])) if col is not None and coef != 0]
+    free_items = [
+        (col, coef)
+        for col, coef in sorted(expr.items(), key=lambda kv: (-1 if kv[0] is None else kv[0]))
+        if col is not None and coef != 0
+    ]
 
     parts = []
     if const != 0 or not free_items:
@@ -193,21 +365,34 @@ def _format_affine_expression(expr, var_names):
     return " ".join(parts)
 
 
-def analyze_solution(final_matrix, pivots, num_vars, original_matrix=None):
-    """
-    Determine system consistency, rank, and exact solution (unique or parametric).
+def verify_assignment(matrix, values):
+    """Check whether a concrete variable vector `values` satisfies every row of `matrix`."""
+    num_vars = len(values)
+    for row in matrix:
+        lhs = sum(row[j] * values[j] for j in range(num_vars))
+        if lhs != row[num_vars]:
+            return False
+    return True
 
-    Works identically for both REF and RREF matrices.
-    """
+
+def verify_parametric_solution(original_matrix, expressions, num_vars):
+    """Verify a parametric solution by testing sample free-variable assignments against the original matrix."""
+    for sample_val in (Fraction(0), Fraction(1)):
+        sample = [
+            expressions[i].get(None, Fraction(0))
+            + sum(val * sample_val for key, val in expressions[i].items() if key is not None)
+            for i in range(num_vars)
+        ]
+        if not verify_assignment(original_matrix, sample):
+            return False
+    return True
+
+
+def analyze_solution(final_matrix, pivots, num_vars, original_matrix=None):
+    """Classify the system (unique, infinite, or inconsistent), compute ranks, and build the solution summary."""
     var_names = get_variable_names(num_vars)
     rank_a = len(pivots)
-    inconsistent_row = None
-
-    for idx, row in enumerate(final_matrix):
-        if all(val == 0 for val in row[:num_vars]) and row[num_vars] != 0:
-            inconsistent_row = idx
-            break
-
+    inconsistent_row = find_inconsistent_row(final_matrix, num_vars)
     rank_ab = rank_a + (1 if inconsistent_row is not None else 0)
 
     if inconsistent_row is not None:
@@ -226,28 +411,11 @@ def analyze_solution(final_matrix, pivots, num_vars, original_matrix=None):
             "verified": True,
         }
 
-    pivot_cols = {c for _, c in pivots}
-    free_cols = [c for c in range(num_vars) if c not in pivot_cols]
-
-    # Build exact affine expressions for every variable using back-substitution
-    expressions = {}
-    for col in free_cols:
-        expressions[col] = {col: Fraction(1)}
-
-    for r, c in reversed(pivots):
-        expr = {None: final_matrix[r][num_vars]}
-        for j in range(c + 1, num_vars):
-            coef = final_matrix[r][j]
-            if coef == 0:
-                continue
-            sub_expr = expressions[j]
-            for key, sub_val in sub_expr.items():
-                expr[key] = expr.get(key, Fraction(0)) - coef * sub_val
-        expressions[c] = expr
+    expressions, free_cols = build_parametric_expressions(final_matrix, pivots, num_vars)
 
     if not free_cols:
         values = [expressions[i].get(None, Fraction(0)) for i in range(num_vars)]
-        verified = _verify_assignment(original_matrix, values) if original_matrix is not None else True
+        verified = verify_assignment(original_matrix, values) if original_matrix is not None else True
         eq_lines = [f"{var_names[i]} = {format_number(values[i])}" for i in range(num_vars)]
         return {
             "status": "unique",
@@ -262,25 +430,15 @@ def analyze_solution(final_matrix, pivots, num_vars, original_matrix=None):
         }
 
     free_names = [var_names[c] for c in free_cols]
-    eq_lines = []
-    for i in range(num_vars):
-        if i in free_cols:
-            eq_lines.append(f"{var_names[i]} is free")
-        else:
-            eq_lines.append(f"{var_names[i]} = {_format_affine_expression(expressions[i], var_names)}")
-
-    verified = True
-    if original_matrix is not None:
-        # Sanity-check two sample assignments (all free=0 and all free=1)
-        for sample_val in (Fraction(0), Fraction(1)):
-            sample = [
-                expressions[i].get(None, Fraction(0))
-                + sum(v * sample_val for k, v in expressions[i].items() if k is not None)
-                for i in range(num_vars)
-            ]
-            if not _verify_assignment(original_matrix, sample):
-                verified = False
-                break
+    eq_lines = [
+        f"{var_names[i]} is free" if i in free_cols else f"{var_names[i]} = {format_affine_expression(expressions[i], var_names)}"
+        for i in range(num_vars)
+    ]
+    verified = (
+        verify_parametric_solution(original_matrix, expressions, num_vars)
+        if original_matrix is not None
+        else True
+    )
 
     return {
         "status": "infinite",
@@ -295,153 +453,32 @@ def analyze_solution(final_matrix, pivots, num_vars, original_matrix=None):
     }
 
 
-def _verify_assignment(matrix, values):
-    """Return True if `values` satisfies every row of augmented `matrix`."""
-    m = len(values)
-    for row in matrix:
-        lhs = sum(row[j] * values[j] for j in range(m))
-        if lhs != row[m]:
-            return False
-    return True
-
-
 def solve_linear_system(matrix, rref=True):
-    """
-    Perform Gaussian (REF) or Gauss-Jordan (RREF) elimination on an augmented matrix.
+    """Run REF or RREF elimination on an augmented matrix and return (steps, solution_summary)."""
+    validate_augmented_matrix(matrix)
 
-    Returns (steps, solution) where `steps` is a list of step dicts and `solution`
-    is the structured result from `analyze_solution`.
-    """
-    if not matrix or not matrix[0]:
-        raise ValueError("Matrix cannot be empty.")
-
-    num_rows = len(matrix)
-    num_cols = len(matrix[0])
-    if num_cols < 2:
-        raise ValueError("Augmented matrix must have at least 1 variable column and 1 constant column.")
-    if any(len(row) != num_cols for row in matrix):
-        raise ValueError("All rows in the matrix must have the same length.")
-
-    num_vars = num_cols - 1
+    num_vars = len(matrix[0]) - 1
     var_names = get_variable_names(num_vars)
-    A = [[Fraction(val) for val in row] for row in matrix]
-    original = clone_matrix(A)
+    working_matrix = [[Fraction(val) for val in row] for row in matrix]
+    original_matrix = clone_matrix(working_matrix)
 
     steps = [
-        _make_step(
-            A,
+        create_step(
+            working_matrix,
             "Initial augmented matrix [A | b] built from the system.",
             kind="init",
         )
     ]
 
-    pivots = []
-    r = 0
-
-    # Forward elimination -> REF
-    for c in range(num_vars):
-        if r == num_rows:
-            break
-
-        found = next((i for i in range(r, num_rows) if A[i][c] != 0), None)
-        if found is None:
-            steps.append(
-                _make_step(
-                    A,
-                    f"Column {c + 1} ({var_names[c]}) has only zeros from row {r + 1} downward; skip.",
-                    kind="skip",
-                    col=c,
-                    pivots=pivots,
-                )
-            )
-            continue
-
-        if found != r:
-            A[r], A[found] = A[found], A[r]
-            steps.append(
-                _make_step(
-                    A,
-                    f"Swap R{r + 1} and R{found + 1} to place a nonzero pivot in row {r + 1}.",
-                    operation=f"R{r + 1} <-> R{found + 1}",
-                    kind="swap",
-                    col=c,
-                    pivot_row=r,
-                    target_rows=[found],
-                    pivots=pivots,
-                )
-            )
-
-        pivot = A[r][c]
-        if pivot != 1:
-            A[r] = [val / pivot for val in A[r]]
-            steps.append(
-                _make_step(
-                    A,
-                    f"Scale row {r + 1} by 1/{format_parenthesized(pivot)} so the leading pivot becomes 1.",
-                    operation=f"R{r + 1} = R{r + 1} / {format_parenthesized(pivot)}",
-                    kind="scale",
-                    col=c,
-                    pivot_row=r,
-                    pivots=pivots + [(r, c)],
-                )
-            )
-        else:
-            steps.append(
-                _make_step(
-                    A,
-                    f"Pivot at (R{r + 1}, {var_names[c]}) is already 1.",
-                    kind="pivot",
-                    col=c,
-                    pivot_row=r,
-                    pivots=pivots + [(r, c)],
-                )
-            )
-
-        for i in range(r + 1, num_rows):
-            factor = A[i][c]
-            if factor != 0:
-                A[i] = [a - factor * b for a, b in zip(A[i], A[r])]
-                steps.append(
-                    _make_step(
-                        A,
-                        f"Eliminate entry below pivot in row {i + 1}.",
-                        operation=format_row_elimination(i, factor, r),
-                        kind="eliminate",
-                        col=c,
-                        pivot_row=r,
-                        target_rows=[i],
-                        pivots=pivots + [(r, c)],
-                    )
-                )
-
-        pivots.append((r, c))
-        r += 1
-
-    # Backward elimination -> RREF
+    pivots = forward_elimination(working_matrix, var_names, steps)
     if rref:
-        for pr, pc in reversed(pivots):
-            for i in range(pr):
-                factor = A[i][pc]
-                if factor != 0:
-                    A[i] = [a - factor * b for a, b in zip(A[i], A[pr])]
-                    steps.append(
-                        _make_step(
-                            A,
-                            f"Eliminate entry above pivot in row {i + 1}.",
-                            operation=format_row_elimination(i, factor, pr),
-                            kind="eliminate",
-                            col=pc,
-                            pivot_row=pr,
-                            target_rows=[i],
-                            pivots=pivots,
-                        )
-                    )
+        backward_elimination(working_matrix, pivots, steps)
 
-    solution = analyze_solution(A, pivots, num_vars, original_matrix=original)
+    solution = analyze_solution(working_matrix, pivots, num_vars, original_matrix=original_matrix)
     form_label = "RREF" if rref else "REF"
     steps.append(
-        _make_step(
-            A,
+        create_step(
+            working_matrix,
             f"Finished reduction to {form_label}. {solution['title']}.",
             kind="done",
             pivots=pivots,

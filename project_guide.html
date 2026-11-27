@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل الكود وتدفق البرنامج — RowReduce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --teal: #0f766e;
+  --teal-dark: #115e59;
+  --teal-soft: #ccfbf1;
+  --mint-row: #d1fae5;
+  --amber-row: #fef3c7;
+  --col-tint: #f0fdfa;
+  --code-bg: #0f172a;
+  --code-fg: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  font-size: 16.5px;
+  line-height: 1.9;
+}
+h1, h2, h3, h4 {
+  font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+  margin: 0;
+  line-height: 1.4;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "Cairo", sans-serif;
+  font-weight: 800;
+  font-size: 19px;
+}
+.pill {
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 11px;
+  border-radius: 99px;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+nav a {
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+nav a:hover {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+}
+.hero {
+  background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 34px 32px;
+  margin-bottom: 32px;
+}
+.hero h1 {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 800;
+  margin: 10px 0 8px;
+}
+.hero p {
+  color: var(--muted);
+  margin: 0;
+  max-width: 720px;
+}
+section {
+  margin-top: 42px;
+}
+.sec-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.sec-num {
+  background: var(--teal);
+  color: #fff;
+  font-family: "Cairo", sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.sec-head h2 {
+  font-size: 25px;
+  font-weight: 800;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+}
+code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em;
+  background: #ecfeff;
+  color: var(--teal-dark);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+pre {
+  direction: ltr;
+  text-align: left;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  padding: 16px 18px;
+  border-radius: 12px;
+  overflow-x: auto;
+  font-family: Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+.flow-track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  margin: 18px 0;
+}
+.flow-box {
+  flex: 1 1 170px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--teal);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.flow-box .step-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal);
+}
+.flow-box h4 {
+  font-size: 16px;
+  margin: 4px 0 6px;
+}
+.flow-box p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.fn-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-right: 4px solid var(--teal);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 12px;
+}
+.fn-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.fn-name {
+  direction: ltr;
+  font-family: Consolas, monospace;
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--teal-dark);
+}
+.fn-where {
+  font-size: 12px;
+  background: #f1f5f9;
+  color: #475569;
+  padding: 2px 10px;
+  border-radius: 99px;
+  direction: ltr;
+}
+.fn-card p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: #334155;
+}
+.callout {
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-right: 5px solid var(--teal);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 16px 0;
+}
+.trace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+.trace-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.trace-card.final {
+  border: 2px solid var(--teal);
+}
+.trace-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.op-tag {
+  direction: ltr;
+  font-family: Consolas, monospace;
+  font-size: 12.5px;
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+table.mx {
+  width: 100%;
+  border-collapse: collapse;
+  direction: ltr;
+  font-family: Consolas, monospace;
+  font-size: 13.5px;
+  margin: 6px 0 10px;
+}
+table.mx th {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 3px;
+}
+table.mx td {
+  border: 1px solid var(--line);
+  text-align: center;
+  padding: 5px 4px;
+}
+table.mx td.b, table.mx th.b {
+  border-left: 2px dashed #94a3b8;
+}
+table.mx td.pcol { background: var(--col-tint); }
+table.mx tr.prow td { background: var(--mint-row); }
+table.mx tr.trow td { background: var(--amber-row); }
+table.mx td.pcell { background: var(--teal); color: #fff; font-weight: 700; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+details {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  padding: 10px 18px;
+}
+summary {
+  cursor: pointer;
+  font-family: "Cairo", sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+}
+details p {
+  margin: 8px 0 2px;
+  color: #334155;
+}
+footer {
+  margin-top: 54px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span>RowReduce</span>
+      <span class="pill">Code &amp; Flow Guide</span>
+    </div>
+    <nav>
+      <a href="#map">خريطة الملفات</a>
+      <a href="#flow">فلو البرنامج</a>
+      <a href="#solver">شرح solver.py</a>
+      <a href="#ui">شرح main.py</a>
+      <a href="#trace">تتبع مثال</a>
+      <a href="#faq">أسئلة المناقشة</a>
+    </nav>
+  </div>
+</header>
+
+<div class="container">
+  <div class="hero">
+    <span class="pill">Linear Algebra Project</span>
+    <h1>شرح الكود وتدفق البرنامج — حتة حتة</h1>
+    <p>الدليل ده مكتوب علشان أي حد في التيم يفهم المشروع متقسم إزاي، فين كل دالة، وبتعمل إيه بالظبط من لحظة تشغيل البرنامج لحد عرض الحل النهائي.</p>
+  </div>
+
+  <!-- 1. Project Map -->
+  <section id="map">
+    <div class="sec-head"><div class="sec-num">1</div><h2>خريطة المشروع: كل ملف مكانه فين وبيعمل إيه؟</h2></div>
+    <div class="grid-3">
+      <div class="card">
+        <h3><code>solver.py</code> — عقل الحسابات</h3>
+        <p>مسؤول عن كل الرياضة: قراءة المعادلات أو خلايا المصفوفة وتحويلها لـ <code>Fraction</code>، تنفيذ خوارزمية الحذف (REF / RREF)، استخراج الحل الوحيد أو البارامتري، حساب الرتبة <code>rank</code>، والتحقق من صحة الناتج. ميعرفش أي حاجة عن الـ GUI.</p>
+      </div>
+      <div class="card">
+        <h3><code>main.py</code> — واجهة PyQt5</h3>
+        <p>مسؤول عن شكل البرنامج وتفاعل المستخدم: شاشة واحدة فيها لوحة إدخال (معادلات أو مصفوفة) ولوحة عرض تفاعلية فيها رسم المصفوفة <code>MatrixCanvas</code>، شريط الخطوات، وقائمة الـ <code>Step History</code>.</p>
+      </div>
+      <div class="card">
+        <h3><code>test_solver.py</code> — اختبارات الوحدة</h3>
+        <p>فيه 6 اختبارات بتتأكد إن قراءة المعادلات، الأخطاء، الحل الوحيد، عدم وجود حل، والحلول اللانهائية شغالين صح بعد أي تعديل.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Program Flow -->
+  <section id="flow">
+    <div class="sec-head"><div class="sec-num">2</div><h2>فلو البرنامج الكامل (من التشغيل للحل)</h2></div>
+    <p>لما بنشغّل <code>python main.py</code>، البرنامج بيمشي في 6 مراحل مترابطة:</p>
+
+    <div class="flow-track">
+      <div class="flow-box">
+        <div class="step-tag">المرحلة 1</div>
+        <h4>تشغيل التطبيق</h4>
+        <p><code>main()</code> تفعّل دقة الشاشات العالية، تطبّق الـ <code>STYLESHEET</code>، وتفتح نافذة <code>LinearSolverWindow</code> وتحمّل أول مثال تلقائياً بـ <code>_load_preset(0)</code>.</p>
+      </div>
+      <div class="flow-box">
+        <div class="step-tag">المرحلة 2</div>
+        <h4>تجهيز الإدخال</h4>
+        <p>المستخدم يختار عدد المعادلات والمتغيرات، ويكتب إما في وضع <b>Equations</b> أو <b>Matrix [A | b]</b>، ويقدر يبدّل بينهم مع مزامنة فورية.</p>
+      </div>
+      <div class="flow-box">
+        <div class="step-tag">المرحلة 3</div>
+        <h4>القراءة والتحويل</h4>
+        <p>عند الضغط على <b>Solve System</b>، دالة <code>_read_matrix()</code> بتنادي <code>parse_equation()</code> أو <code>parse_cell()</code> لتحويل النص لـ <code>Fraction</code>. لو في غلط بتلوّن الخانة بالأحمر وتوقف.</p>
+      </div>
+      <div class="flow-box">
+        <div class="step-tag">المرحلة 4</div>
+        <h4>الحذف وتسجيل الخطوات</h4>
+        <p><code>_solve()</code> تبعت المصفوفة لـ <code>solve_linear_system()</code> في <code>solver.py</code>، فتشغّل <code>forward_elimination()</code> ثم <code>backward_elimination()</code> لو RREF، وتسجل كل خطوة كـ dict.</p>
+      </div>
+      <div class="flow-box">
+        <div class="step-tag">المرحلة 5</div>
+        <h4>تحليل الحل والتحقق</h4>
+        <p><code>analyze_solution()</code> تحدد نوع الحل (وحيد / لانهائي / مفيش حل)، تحسب <code>rank(A)</code> و<code>rank([A|b])</code>، وتتحقق إن الحل بيحقق المعادلات الأصلية.</p>
+      </div>
+      <div class="flow-box">
+        <div class="step-tag">المرحلة 6</div>
+        <h4>العرض والتنقل</h4>
+        <p><code>_populate_timeline()</code> تعبي قائمة الخطوات، و<code>_update_solution_card()</code> تعرض النتيجة، و<code>_go_to_step()</code> يبعت الخطوة لـ <code>MatrixCanvas.paintEvent()</code> ليرسمها بالألوان.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <b>العقد بين الملفين:</b> <code>solver.py</code> بترجع قائمة خطوات <code>steps</code> وقاموس <code>solution</code>. كل خطوة فيها نسخة مستقلة من المصفوفة، النص التوضيحي، العملية الحسابية، ومواقع الـ Pivot والصفوف المتأثرة. الواجهة في <code>main.py</code> بتعرض البيانات دي فقط من غير ما تعمل أي حسابات رياضية.
+    </div>
+  </section>
+
+  <!-- 3. solver.py breakdown -->
+  <section id="solver">
+    <div class="sec-head"><div class="sec-num">3</div><h2>شرح ملف <code>solver.py</code> حتة حتة</h2></div>
+
+    <h3>أولاً: دوال التحويل وقراءة الإدخال (Parsing &amp; Formatting)</h3>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">get_variable_names(count)</span><span class="fn-where">solver.py</span></div>
+      <p>بترجع أسماء المتغيرات بالترتيب (<code>x, y, z, w, ...</code>) حسب عدد المجاهيل، وترمي خطأ لو العدد بره من 1 لـ 9.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">parse_number(token) / parse_cell(text)</span><span class="fn-where">solver.py</span></div>
+      <p>بتحول أي رقم صحيح أو عشري (<code>0.5</code>) أو كسر (<code>3/4</code>) لكائن <code>Fraction</code> دقيق، وبترفض القسمة على صفر أو الصيغ الغلط. <code>parse_cell</code> بتتأكد كمان إن الخانة مش فاضية.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">parse_equation_side(expr, var_names)</span><span class="fn-where">solver.py</span></div>
+      <p>بتفصّل طرف واحد من المعادلة لحدود بالـ Regex، وتجمع معاملات كل متغير لوحدها ومجموع الثوابت لوحده. بتدعم كمان صيغ زي <code>x/2</code> و<code>3/4*z</code>.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">parse_equation(text, num_vars)</span><span class="fn-where">solver.py</span></div>
+      <p>بتنادي <code>parse_equation_side</code> على الطرف الشمال واليمين، وبعدين تنقل كل المتغيرات للشمال (<code>left - right</code>) وكل الثوابت لليمين (<code>right_const - left_const</code>) فتطلع صف مصفوفة جاهز حتى لو المستخدم كتب <code>2x - 5 = -3y + z</code>.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">format_number / format_parenthesized / format_term / format_row_elimination</span><span class="fn-where">solver.py</span></div>
+      <p>دوال تنسيق النصوص: عرض الكسور بشكل نظيف، وضع أقواس حوالين السالب والكسور، وكتابة اسم العملية الرياضية مثل <code>R2 = R2 + 3 * R1</code>.</p>
+    </div>
+
+    <h3>ثانياً: العمليات الأولية وخوارزمية غاوس (Elimination Engine)</h3>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">clone_matrix(matrix) &amp; create_step(...)</span><span class="fn-where">solver.py</span></div>
+      <p><code>clone_matrix</code> بتعمل نسخة عميقة من المصفوفة علشان الخطوات القديمة متتأثرش بالتعديلات الجاية. <code>create_step</code> بتغلف كل خطوة في dictionary فيه المصفوفة، الشرح، نوع الخطوة، ومعلومات التلوين.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">validate_augmented_matrix(matrix)</span><span class="fn-where">solver.py</span></div>
+      <p>بتتأكد إن المصفوفة مش فاضية، كل صفوفها نفس الطول، وفيها على الأقل عمود متغير وعمود للثابت <code>b</code>.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">find_pivot_row / swap_rows / normalize_pivot_row / eliminate_entry</span><span class="fn-where">solver.py</span></div>
+      <p>أربع دوال صغيرة كل واحدة بتعمل عملية واحدة واضحة: البحث عن أول رقم مش صفر في العمود، تبديل صفين، قسمة صف الـ Pivot علشان يبقى 1، وتصفير الخانة في الصف الهدف بطرح مضاعف صف الـ Pivot.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">forward_elimination(matrix, var_names, steps)</span><span class="fn-where">solver.py</span></div>
+      <p>بتمشي على الأعمدة من الشمال لليمين لبناء شكل <b>REF</b> (الـ Pivots = 1 وتحتها أصفار)، وبترجع قائمة أماكن الـ Pivots <code>[(row, col), ...]</code> مع تسجيل كل خطوة في <code>steps</code>.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">backward_elimination(matrix, pivots, steps)</span><span class="fn-where">solver.py</span></div>
+      <p>لو المستخدم مختار <b>RREF</b>، بتمشي على الـ Pivots بالعكس (من تحت لفوق) وتصفّر كل الأرقام اللي فوق كل Pivot باستخدام <code>eliminate_entry</code>.</p>
+    </div>
+
+    <h3>ثالثاً: قراءة الحل والتحقق منه (Solution Analysis &amp; Verification)</h3>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">find_inconsistent_row(matrix, num_vars)</span><span class="fn-where">solver.py</span></div>
+      <p>بتفحص لو ظهر صف كل معاملاته أصفار لكن الطرف اليمين مش صفر (مثل <code>0 = 5</code>)، وده معناه إن النظام متناقض ومالهوش حل.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">build_parametric_expressions &amp; format_affine_expression</span><span class="fn-where">solver.py</span></div>
+      <p>بتعمل Back-substitution رمزي من آخر Pivot لأول واحد لحساب قيمة كل متغير بدلالة المتغيرات الحرة (حتى في وضع REF!)، وبعدين بتنسق المعادلات بشكل نظيف بدون <code>0 +</code>.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">verify_assignment &amp; verify_parametric_solution</span><span class="fn-where">solver.py</span></div>
+      <p>بتعوض بالحل اللي طلع في المصفوفة الأصلية (أو بقيم تجريبية للمتغيرات الحرة لو الحلول لا نهائية) علشان نضمن 100% إن الناتج صحيح.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">analyze_solution &amp; solve_linear_system</span><span class="fn-where">solver.py</span></div>
+      <p><code>solve_linear_system</code> هي الدالة الرئيسية اللي بتربط كل المراحل وتنادي <code>analyze_solution</code> في الآخر علشان ترجع <code>(steps, solution)</code> جاهزين للواجهة.</p>
+    </div>
+  </section>
+
+  <!-- 4. main.py breakdown -->
+  <section id="ui">
+    <div class="sec-head"><div class="sec-num">4</div><h2>شرح ملف <code>main.py</code> حتة حتة</h2></div>
+
+    <h3>أولاً: دوال مساعدة وكلاس الرسم <code>MatrixCanvas</code></h3>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">clear_qt_layout &amp; format_row_as_equation</span><span class="fn-where">main.py</span></div>
+      <p><code>clear_qt_layout</code> بتفضي أي Layout قبل إعادة بنائه لما نغير مقاس المصفوفة. و<code>format_row_as_equation</code> بتحوّل صف أرقام لمعادلة مقروءة لما نحول من وضع Matrix لوضع Equations.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">MatrixCanvas.set_step &amp; _compute_grid_geometry</span><span class="fn-where">main.py (MatrixCanvas)</span></div>
+      <p><code>set_step</code> بتستقبل الخطوة الحالية وتطلب إعادة الرسم. <code>_compute_grid_geometry</code> بتحسب عرض وارتفاع كل خلية ونقطة البداية في نص اللوحة بحيث أي حجم من <code>2x2</code> لـ <code>9x9</code> يترسم متوازن.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">_draw_step_highlights / _draw_axis_labels / _draw_matrix_brackets_and_divider / _draw_matrix_entries</span><span class="fn-where">main.py (MatrixCanvas)</span></div>
+      <p>مقسمين رسم المصفوفة لأربع طبقات مرتبة: (1) خلفيات الألوان للعمود والصفوف والـ Pivot، (2) أسماء المتغيرات وأرقام الصفوف، (3) أقواس المصفوفة والخط المتقطع قبل عمود <code>b</code>، (4) الأرقام والكسور فوق الخلفيات، وكلهم بتستدعيهم <code>paintEvent()</code>.</p>
+    </div>
+
+    <h3>ثانياً: النافذة الرئيسية <code>LinearSolverWindow</code></h3>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">_build_ui / _build_top_bar / _build_input_panel / _build_visualizer_panel</span><span class="fn-where">main.py (LinearSolverWindow)</span></div>
+      <p>بتبني هيكل الشاشة: الشريط العلوي (اختيار مثال جاهز وتبديل REF/RREF)، اللوحة الشمال (الإدخال)، واللوحة اليمين (كارت النتيجة، رسم المصفوفة، أزرار التحكم، وقائمة <code>Step History</code> via <code>_build_timeline_card</code>).</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">_build_equation_rows / _build_matrix_grid / _rebuild_input_fields</span><span class="fn-where">main.py (LinearSolverWindow)</span></div>
+      <p>بتبني مربعات الإدخال لوضع المعادلات أو جدول المصفوفة حسب الأبعاد المختارة، وبتحافظ على القيم المكتوبة لو غيّرت المقاس عبر <code>_on_dimensions_changed</code>.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">_switch_input_mode / _sync_equations_to_matrix / _sync_matrix_to_equations</span><span class="fn-where">main.py (LinearSolverWindow)</span></div>
+      <p>بتبدّل بين تبويب المعادلات وتبويب المصفوفة، ولو البيانات مكتوبة صح بتنسخها تلقائياً للتبويب التاني علشان متضطرش تكتبها مرتين.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">_read_matrix / _solve / _mark_field_error / _clear_field_error</span><span class="fn-where">main.py (LinearSolverWindow)</span></div>
+      <p>بتقرأ وتتحقق من كل معادلة أو خلية؛ لو في خطأ بتلّون المربع بالأحمر وتطلع رسالة واضحة، ولو كله سليم بتشغل <code>solve_linear_system()</code> وتحدث الشاشة.</p>
+    </div>
+    <div class="fn-card">
+      <div class="fn-top"><span class="fn-name">_populate_timeline / _update_solution_card / _go_to_step / keyPressEvent</span><span class="fn-where">main.py (LinearSolverWindow)</span></div>
+      <p>بتعبي قائمة الخطوات، تعرض حالة الحل والرتبة، وتنقل بين الخطوات سواء بالأزرار أو بالضغط على القائمة أو بأسهم الكيبورد <code>Left / Right</code>.</p>
+    </div>
+  </section>
+
+  <!-- 5. Trace Example -->
+  <section id="trace">
+    <div class="sec-head"><div class="sec-num">5</div><h2>تتبع مثال عملي كامل (RREF)</h2></div>
+    <p>تتبع فعلي للنظام الافتراضي في البرنامج: <code>2x + y - z = 8</code>، <code>-3x - y + 2z = -11</code>، <code>-2x + y + 2z = -3</code> بنفس ألوان الواجهة:</p>
+    <div class="legend">
+      <span><i style="background:var(--teal)"></i>Active Pivot</span>
+      <span><i style="background:var(--mint-row)"></i>Pivot Row</span>
+      <span><i style="background:var(--amber-row)"></i>Modified Row</span>
+      <span><i style="background:var(--col-tint)"></i>Working Column</span>
+    </div>
+
+    <div class="trace-grid">
+      <div class="trace-card">
+        <div class="trace-head"><span>Step 1</span><span class="op-tag">Init</span></div>
+        <table class="mx"><tr><th></th><th>x</th><th>y</th><th>z</th><th class="b">b</th></tr><tr><th>R1</th><td>2</td><td>1</td><td>-1</td><td class="b">8</td></tr><tr><th>R2</th><td>-3</td><td>-1</td><td>2</td><td class="b">-11</td></tr><tr><th>R3</th><td>-2</td><td>1</td><td>2</td><td class="b">-3</td></tr></table>
+      </div>
+      <div class="trace-card">
+        <div class="trace-head"><span>Step 2</span><span class="op-tag">R1 = R1 / 2</span></div>
+        <table class="mx"><tr><th></th><th>x</th><th>y</th><th>z</th><th class="b">b</th></tr><tr class="prow"><th>R1</th><td class="pcol pcell">1</td><td>1/2</td><td>-1/2</td><td class="b">4</td></tr><tr><th>R2</th><td class="pcol">-3</td><td>-1</td><td>2</td><td class="b">-11</td></tr><tr><th>R3</th><td class="pcol">-2</td><td>1</td><td>2</td><td class="b">-3</td></tr></table>
+      </div>
+      <div class="trace-card">
+        <div class="trace-head"><span>Step 3</span><span class="op-tag">R2 = R2 + 3 * R1</span></div>
+        <table class="mx"><tr><th></th><th>x</th><th>y</th><th>z</th><th class="b">b</th></tr><tr class="prow"><th>R1</th><td class="pcol pcell">1</td><td>1/2</td><td>-1/2</td><td class="b">4</td></tr><tr class="trow"><th>R2</th><td class="pcol">0</td><td>1/2</td><td>1/2</td><td class="b">1</td></tr><tr><th>R3</th><td class="pcol">-2</td><td>1</td><td>2</td><td class="b">-3</td></tr></table>
+      </div>
+      <div class="trace-card">
+        <div class="trace-head"><span>Step 4</span><span class="op-tag">R3 = R3 + 2 * R1</span></div>
+        <table class="mx"><tr><th></th><th>x</th><th>y</th><th>z</th><th class="b">b</th></tr><tr class="prow"><th>R1</th><td class="pcol pcell">1</td><td>1/2</td><td>-1/2</td><td class="b">4</td></tr><tr><th>R2</th><td class="pcol">0</td><td>1/2</td><td>1/2</td><td class="b">1</td></tr><tr class="trow"><th>R3</th><td class="pcol">0</td><td>2</td><td>1</td><td class="b">5</td></tr></table>
+      </div>
+      <div class="trace-card">
+        <div class="trace-head"><span>Step 5</span><span class="op-tag">R2 = R2 / (1/2)</span></div>
+        <table class="mx"><tr><th></th><th>x</th><th>y</th><th>z</th><th class="b">b</th></tr><tr><th>R1</th><td>1</td><td class="pcol">1/2</td><td>-1/2</td><td class="b">4</td></tr><tr class="prow"><th>R2</th><td>0</td><td class="pcol pcell">1</td><td>1</td><td class="b">2</td></tr><tr><th>R3</th><td>0</td><td class="pcol">2</td><td>1</td><td class="b">5</td></tr></table>
+      </div>
+      <div class="trace-card">
+        <div class="trace-head"><span>Step 6</span><span class="op-tag">R3 = R3 - 2 * R2</span></div>
+        <table class="mx"><tr><th></th><th>x</th><th>y</th><th>z</th><th class="b">b</th></tr><tr><th>R1</th><td>1</td><td class="pcol">1/2</td><td>-1/2</td><td class="b">4</td></tr><tr class="prow"><th>R2</th><td>0</td><td class="pcol pcell">1</td><td>1</td><td class="b">2</td></tr><tr class="trow"><th>R3</th><td>0</td><td class="pcol">0</td><td>-1</td><td class="b">1</td></tr></table>
+      </div>
+      <div class="trace-card">
+        <div class="trace-head"><span>Step 7</span><span class="op-tag">R3 = R3 / (-1)</span></div>
+        <table class="mx"><tr><th></th><th>x</th><th>y</th><th>z</th><th class="b">b</th></tr><tr><th>R1</th><td>1</td><td>1/2</td><td class="pcol">-1/2</td><td class="b">4</td></tr><tr><th>R2</th><td>0</td><td>1</td><td class="pcol">1</td><td class="b">2</td></tr><tr class="prow"><th>R3</th><td>0</td><td>0</td><td class="pcol pcell">1</td><td class="b">-1</td></tr></table>
+      </div>
+      <div class="trace-card">
+        <div class="trace-head"><span>Step 8–10</span><span class="op-tag">Backward RREF</span></div>
+        <table class="mx"><tr><th></th><th>x</th><th>y</th><th>z</th><th class="b">b</th></tr><tr class="trow"><th>R1</th><td>1</td><td>0</td><td>0</td><td class="b">2</td></tr><tr class="trow"><th>R2</th><td>0</td><td>1</td><td>0</td><td class="b">3</td></tr><tr class="prow"><th>R3</th><td>0</td><td>0</td><td class="pcell">1</td><td class="b">-1</td></tr></table>
+      </div>
+      <div class="trace-card final">
+        <div class="trace-head"><span>Step 11</span><span class="op-tag">Done</span></div>
+        <table class="mx"><tr><th></th><th>x</th><th>y</th><th>z</th><th class="b">b</th></tr><tr><th>R1</th><td>1</td><td>0</td><td>0</td><td class="b">2</td></tr><tr><th>R2</th><td>0</td><td>1</td><td>0</td><td class="b">3</td></tr><tr><th>R3</th><td>0</td><td>0</td><td>1</td><td class="b">-1</td></tr></table>
+        <p style="margin:4px 0 0;font-size:13.5px"><b>Unique Solution:</b> <code>x = 2, y = 3, z = -1</code> — <code>rank(A) = 3</code>, Verified.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. FAQ -->
+  <section id="faq">
+    <div class="sec-head"><div class="sec-num">6</div><h2>أسئلة مهمة لو اتسألنا فيها في المناقشة</h2></div>
+    <details>
+      <summary>ليه استخدمنا Fraction بدل float؟</summary>
+      <p>لأن الـ <code>float</code> في الكمبيوتر بيقرّب الأرقام العشرية، ومع عمليات القسمة الكتير في غاوس ممكن الصفر يطلع <code>1e-16</code> فالبرنامج يفتكره Pivot. الـ <code>Fraction</code> بيحسب بالبسط والمقام بدقة 100%.</p>
+    </details>
+    <details>
+      <summary>إيه الفرق بين forward_elimination و backward_elimination؟</summary>
+      <p><code>forward_elimination</code> بتشتغل من الشمال لليمين ومن فوق لتحت علشان تخلّي كل Pivot = 1 وتحته أصفار (REF). لو المستخدم اختار RREF، بتكمل بعدها <code>backward_elimination</code> من تحت لفوق علشان تصفّر اللي فوق كل Pivot كمان.</p>
+    </details>
+    <details>
+      <summary>إزاي البرنامج بيطلع الحل البارامتري حتى في وضع REF؟</summary>
+      <p>دالة <code>build_parametric_expressions</code> بتمشي بالعكس من آخر Pivot لأول واحد، وتتعامل مع كل متغير كمعادلة خطية في المتغيرات الحرة (dictionary فيه الثابت ومعامل كل متغير حر)، فبتطلع النتيجة الدقيقة في REF وRREF بنفس الطريقة.</p>
+    </details>
+    <details>
+      <summary>ليه فصلنا solver.py عن main.py؟</summary>
+      <p>علشان مبدأ فصل المسؤوليات: اللوجيك الرياضي نقدر نختبره لوحده عن طريق <code>test_solver.py</code>، والواجهة بتستقبل قائمة الخطوات والنتيجة الجاهزة وترسمها فقط.</p>
+    </details>
+  </section>
+
+  <footer>RowReduce — Linear Algebra Project Guide</footer>
+</div>
+
+</body>
+</html>
