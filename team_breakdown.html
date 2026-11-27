@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقسيم المشروع — RowReduce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --teal: #0f766e;
+  --teal-dark: #115e59;
+  --teal-soft: #ccfbf1;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  font-size:16px;
+  line-height:1.9;
+}
+h1,h2,h3,h4{font-family:"Cairo","Segoe UI",Tahoma,sans-serif;margin:0;line-height:1.4}
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:rgba(255,255,255,0.93);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-inner{
+  max-width:1100px;margin:0 auto;padding:12px 24px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Cairo",sans-serif;font-weight:800;font-size:19px}
+.pill{background:var(--teal-soft);color:var(--teal);font-size:12px;font-weight:700;padding:3px 11px;border-radius:99px}
+.container{max-width:1100px;margin:0 auto;padding:30px 24px 80px}
+
+/* hero */
+.hero{
+  background:linear-gradient(135deg,#ffffff 0%,#f0fdfa 100%);
+  border:1px solid var(--line);border-radius:18px;
+  padding:36px 32px;margin-bottom:36px;
+}
+.hero h1{font-size:clamp(26px,4vw,38px);font-weight:800;margin:10px 0 8px}
+.hero p{color:var(--muted);max-width:720px;margin:0}
+
+/* team grid */
+.team-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+  gap:20px;
+}
+.member-card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:16px;
+  overflow:hidden;
+  transition:box-shadow .18s;
+}
+.member-card:hover{box-shadow:0 6px 24px rgba(15,118,110,.12)}
+
+.member-header{
+  padding:18px 20px 14px;
+  display:flex;align-items:center;gap:14px;
+  border-bottom:1px solid var(--line);
+}
+.avatar{
+  width:46px;height:46px;border-radius:50%;
+  display:grid;place-items:center;
+  font-family:"Cairo",sans-serif;font-weight:800;font-size:16px;
+  flex-shrink:0;
+  color:#fff;
+}
+.member-header .info{flex:1}
+.member-name{font-family:"Cairo",sans-serif;font-weight:700;font-size:16px}
+.role-badge{
+  display:inline-block;font-size:12px;font-weight:700;
+  padding:2px 10px;border-radius:99px;margin-top:3px;
+}
+.member-body{padding:16px 20px}
+.section-title{
+  font-family:"Cairo",sans-serif;font-weight:700;font-size:13px;
+  color:var(--teal);letter-spacing:.5px;margin-bottom:8px;text-transform:uppercase;
+}
+.fn-list{list-style:none;padding:0;margin:0 0 12px}
+.fn-list li{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:5px 0;border-bottom:1px solid #f1f5f9;
+  font-size:14px;
+}
+.fn-list li:last-child{border-bottom:none}
+.fn-tag{
+  direction:ltr;unicode-bidi:isolate;
+  font-family:Consolas,"Cascadia Code",monospace;
+  font-size:12px;font-weight:700;
+  background:#f0fdfa;color:var(--teal-dark);
+  padding:2px 7px;border-radius:6px;
+  flex-shrink:0;white-space:nowrap;
+}
+.fn-tag.ui{background:#faf5ff;color:#7c3aed}
+.fn-tag.test{background:#fefce8;color:#a16207}
+.fn-desc{color:#334155;font-size:13.5px;line-height:1.65}
+.talk-points{
+  background:#f8fafc;border:1px solid var(--line);
+  border-right:4px solid var(--teal);
+  border-radius:10px;padding:12px 14px;
+  font-size:13.5px;color:#334155;
+}
+.talk-points ul{margin:4px 0 0;padding-right:18px}
+.talk-points ul li{margin-bottom:4px}
+
+/* flow diagram */
+.flow-row{
+  display:flex;flex-wrap:wrap;align-items:center;gap:0;
+  margin:28px 0;
+}
+.flow-step{
+  flex:1 1 90px;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:12px 14px;text-align:center;
+  font-size:13px;
+}
+.flow-step .num{
+  background:var(--teal);color:#fff;
+  font-family:"Cairo",sans-serif;font-weight:800;font-size:13px;
+  width:28px;height:28px;border-radius:8px;
+  display:grid;place-items:center;margin:0 auto 6px;
+}
+.flow-step strong{display:block;font-family:"Cairo",sans-serif;font-size:14px}
+.flow-arrow{
+  font-size:22px;color:var(--teal);padding:0 6px;
+  flex-shrink:0;
+}
+
+footer{margin-top:54px;text-align:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span>RowReduce</span><span class="pill">تقسيم المشروع</span></div>
+    <span style="color:var(--muted);font-size:14px">9 أشخاص — مناقشة Linear Algebra</span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="hero">
+    <span class="pill">Team Breakdown</span>
+    <h1>تقسيم المشروع على التيم</h1>
+    <p>كل شخص مسؤول عن جزء محدد من الكود. في المناقشة، المحتمل يتسألوك عن الجزء ده بالظبط — افهمه كويس وكن عارف ليه الكود اتكتب كده.</p>
+  </div>
+
+  <!-- Flow Overview -->
+  <h2 style="font-size:21px;margin-bottom:14px">فلو المشروع والأجزاء المقسمة</h2>
+  <div class="flow-row">
+    <div class="flow-step"><div class="num">1</div><strong>تهيئة التطبيق</strong>ادهم الطنطاوي</div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="num">2</div><strong>قراءة الإدخال</strong>احمد الشوه</div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="num">3</div><strong>قراءة المعادلات</strong>احمد مصطفي رمضان</div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="num">4</div><strong>الحذف للأمام REF</strong>ادهم كمال</div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="num">5</div><strong>الحذف للخلف RREF</strong>احمد فرو</div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="num">6</div><strong>تحليل الحل</strong>ادهم مصطفي</div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="num">7</div><strong>رسم المصفوفة</strong>احمد طه</div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="num">8</div><strong>عرض الخطوات والنتيجة</strong>احمد وائل</div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="num">9</div><strong>الاختبارات</strong>احمد الفقي</div>
+  </div>
+
+  <!-- Member Cards -->
+  <h2 style="font-size:21px;margin:32px 0 16px">تفاصيل جزء كل شخص</h2>
+  <div class="team-grid">
+
+    <!-- 1. Adham Eltantawi -->
+    <div class="member-card">
+      <div class="member-header">
+        <div class="avatar" style="background:#0f766e">ط</div>
+        <div class="info">
+          <div class="member-name">ادهم الطنطاوي</div>
+          <span class="role-badge" style="background:#ccfbf1;color:#0f766e">تهيئة التطبيق وتشغيله</span>
+        </div>
+      </div>
+      <div class="member-body">
+        <div class="section-title">الدوال المسؤول عنها</div>
+        <ul class="fn-list">
+          <li><span class="fn-tag ui">main()</span><span class="fn-desc">نقطة الدخول الرئيسية: تفعّل دقة الشاشة العالية، تطبّق الستايل، وتبدأ حلقة الأحداث.</span></li>
+          <li><span class="fn-tag ui">__init__</span><span class="fn-desc">تهيئة حالة التطبيق (عدد المعادلات، المتغيرات، الوضع)، وتنادي <code>_build_ui</code> ثم <code>_load_preset(0)</code>.</span></li>
+          <li><span class="fn-tag ui">_build_ui()</span><span class="fn-desc">تبني الهيكل الكامل للنافذة: الشريط العلوي + المقسّم الأفقي (Splitter) بين لوحة الإدخال ولوحة العرض.</span></li>
+          <li><span class="fn-tag ui">_load_preset()</span><span class="fn-desc">تحمّل مثال جاهز (نظام معادلات) وتعبي الإدخال تلقائياً وتحلّه.</span></li>
+        </ul>
+        <div class="talk-points">
+          <strong>اتسأل في المناقشة:</strong>
+          <ul>
+            <li>إيه اللي بيحصل لما البرنامج يفتح؟</li>
+            <li>ليه استخدمنا <code>QApplication.setAttribute</code> في أول السطور؟</li>
+            <li>إيه اللي بيعمله <code>sys.exit(app.exec_())</code>؟</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Ahmed Elshawe -->
+    <div class="member-card">
+      <div class="member-header">
+        <div class="avatar" style="background:#2563eb">ش</div>
+        <div class="info">
+          <div class="member-name">احمد الشوه</div>
+          <span class="role-badge" style="background:#dbeafe;color:#1e40af">لوحة الإدخال والأبعاد</span>
+        </div>
+      </div>
+      <div class="member-body">
+        <div class="section-title">الدوال المسؤول عنها</div>
+        <ul class="fn-list">
+          <li><span class="fn-tag ui">_build_top_bar()</span><span class="fn-desc">يبني الشريط العلوي: اسم البرنامج، قائمة الأمثلة الجاهزة، وأزرار REF/RREF.</span></li>
+          <li><span class="fn-tag ui">_build_input_panel()</span><span class="fn-desc">يبني الكارت الشمال بأكمله: Spinboxes لتحديد الأبعاد، زرار تبديل الوضع، منطقة الإدخال، وزراري Clear/Solve.</span></li>
+          <li><span class="fn-tag ui">_on_dimensions_changed()</span><span class="fn-desc">لما المستخدم يغير عدد المعادلات أو المتغيرات، بتحفظ النصوص المكتوبة وتعيد بناء خانات الإدخال.</span></li>
+          <li><span class="fn-tag ui">_rebuild_input_fields()</span><span class="fn-desc">تفضي الـ Layouts القديمة وتبنيهم من أول بالأبعاد الجديدة مع الحفاظ على البيانات المدخلة.</span></li>
+        </ul>
+        <div class="talk-points">
+          <strong>اتسأل في المناقشة:</strong>
+          <ul>
+            <li>ليه بنستخدم <code>blockSignals(True)</code> لما نعبّي الـ Spinboxes من الكود؟</li>
+            <li>إيه دور <code>QSplitter</code> في الشاشة؟</li>
+            <li>ازاي بنحافظ على البيانات المكتوبة لما نغير المقاس؟</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Ahmed Mostafa Ramadan -->
+    <div class="member-card">
+      <div class="member-header">
+        <div class="avatar" style="background:#7c3aed">ر</div>
+        <div class="info">
+          <div class="member-name">احمد مصطفي رمضان</div>
+          <span class="role-badge" style="background:#faf5ff;color:#7c3aed">قراءة وتحليل المعادلات</span>
+        </div>
+      </div>
+      <div class="member-body">
+        <div class="section-title">الدوال المسؤول عنها</div>
+        <ul class="fn-list">
+          <li><span class="fn-tag">parse_number()</span><span class="fn-desc">تحوّل أي نص رقمي (صحيح، عشري، كسر) إلى <code>Fraction</code> دقيق، وترفض القسمة على صفر.</span></li>
+          <li><span class="fn-tag">parse_cell()</span><span class="fn-desc">تتحقق إن خانة المصفوفة مش فاضية وتحوّل محتواها لـ <code>Fraction</code>.</span></li>
+          <li><span class="fn-tag">parse_equation_side()</span><span class="fn-desc">تفصّل طرف واحد من المعادلة لحدود (بالـ Regex) وتجمع معاملات المتغيرات والثوابت.</span></li>
+          <li><span class="fn-tag">parse_equation()</span><span class="fn-desc">الدالة الرئيسية: تقرأ المعادلة كاملة، تتعامل مع المتغيرات والثوابت في أي طرف من <code>=</code>، وترجع صف المصفوفة.</span></li>
+        </ul>
+        <div class="talk-points">
+          <strong>اتسأل في المناقشة:</strong>
+          <ul>
+            <li>إيه اللي بيعمله الـ Regex في <code>parse_equation_side</code>؟</li>
+            <li>إزاي البرنامج بيتعامل مع معادلة زي <code>2x - 5 = -3y + z</code>؟</li>
+            <li>ليه ما استخدمناش <code>float</code> واستخدمنا <code>Fraction</code>؟</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Adham Kamal -->
+    <div class="member-card">
+      <div class="member-header">
+        <div class="avatar" style="background:#0369a1">ك</div>
+        <div class="info">
+          <div class="member-name">ادهم كمال</div>
+          <span class="role-badge" style="background:#e0f2fe;color:#0369a1">الحذف للأمام — Forward Elimination (REF)</span>
+        </div>
+      </div>
+      <div class="member-body">
+        <div class="section-title">الدوال المسؤول عنها</div>
+        <ul class="fn-list">
+          <li><span class="fn-tag">validate_augmented_matrix()</span><span class="fn-desc">تتأكد إن المصفوفة صحيحة قبل أي عملية: مش فاضية، كل الصفوف بنفس الطول، فيها عمود للثابت.</span></li>
+          <li><span class="fn-tag">find_pivot_row()</span><span class="fn-desc">تدوّر على أول صف من الصف الحالي للتحت فيه رقم مش صفر في العمود المحدد.</span></li>
+          <li><span class="fn-tag">swap_rows()</span><span class="fn-desc">تبدّل صفين في المصفوفة في سطر واحد بدون متغير مؤقت.</span></li>
+          <li><span class="fn-tag">normalize_pivot_row()</span><span class="fn-desc">تقسم صف الـ Pivot على قيمته علشان يبقى 1، وترجع القيمة القديمة للعملية.</span></li>
+          <li><span class="fn-tag">eliminate_entry()</span><span class="fn-desc">تصفّر خانة بطرح مضاعف صف الـ Pivot من صف الهدف.</span></li>
+          <li><span class="fn-tag">forward_elimination()</span><span class="fn-desc">الدالة الرئيسية للحذف: تمشي على الأعمدة ولكل عمود تبحث عن Pivot وتصفّر تحته، وتسجّل كل خطوة.</span></li>
+        </ul>
+        <div class="talk-points">
+          <strong>اتسأل في المناقشة:</strong>
+          <ul>
+            <li>إيه اللي بيحصل لو عمود كله أصفار؟</li>
+            <li>ليه بنبدّل الصفوف (Row Swap)؟</li>
+            <li>إيه العلاقة بين عداد العمود <code>col</code> وعداد الـ Pivot <code>pivot_row</code>؟</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Ahmed Farrow -->
+    <div class="member-card">
+      <div class="member-header">
+        <div class="avatar" style="background:#b45309">ف</div>
+        <div class="info">
+          <div class="member-name">احمد فرو</div>
+          <span class="role-badge" style="background:#fef3c7;color:#92400e">الحذف للخلف — Backward Elimination (RREF)</span>
+        </div>
+      </div>
+      <div class="member-body">
+        <div class="section-title">الدوال المسؤول عنها</div>
+        <ul class="fn-list">
+          <li><span class="fn-tag">backward_elimination()</span><span class="fn-desc">تمشي على الـ Pivots بالعكس (من تحت لفوق) وتصفّر كل الأرقام اللي فوق كل Pivot بنفس دالة <code>eliminate_entry</code>.</span></li>
+          <li><span class="fn-tag">solve_linear_system()</span><span class="fn-desc">الدالة الرئيسية التي تربط كل الخطوات: تحوّل المصفوفة لـ <code>Fraction</code>، تنادي Forward ثم Backward Elimination، وترجع <code>(steps, solution)</code>.</span></li>
+          <li><span class="fn-tag">clone_matrix() / create_step()</span><span class="fn-desc">مساعدتان: تعمل نسخة من المصفوفة عند كل خطوة، وتغلّف بيانات الخطوة (نص، عملية، ألوان) في dictionary.</span></li>
+        </ul>
+        <div class="talk-points">
+          <strong>اتسأل في المناقشة:</strong>
+          <ul>
+            <li>إيه الفرق بين REF وRREF؟</li>
+            <li>ليه بنمشي بالعكس في <code>backward_elimination</code>؟</li>
+            <li>ليه بنعمل <code>clone_matrix</code> في كل خطوة بدل ما نحفظ المصفوفة مباشرة؟</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Adham Mostafa -->
+    <div class="member-card">
+      <div class="member-header">
+        <div class="avatar" style="background:#9333ea">م</div>
+        <div class="info">
+          <div class="member-name">ادهم مصطفي</div>
+          <span class="role-badge" style="background:#f3e8ff;color:#7c3aed">تحليل الحل والتحقق منه</span>
+        </div>
+      </div>
+      <div class="member-body">
+        <div class="section-title">الدوال المسؤول عنها</div>
+        <ul class="fn-list">
+          <li><span class="fn-tag">find_inconsistent_row()</span><span class="fn-desc">تكتشف السطر التناقضي (كل المعاملات = 0 لكن الثابت ≠ 0) اللي بيثبت إن النظام مالوش حل.</span></li>
+          <li><span class="fn-tag">build_parametric_expressions()</span><span class="fn-desc">تعمل Back-substitution رمزي لحساب كل متغير كدالة في المتغيرات الحرة عن طريق قواميس أفينية.</span></li>
+          <li><span class="fn-tag">format_affine_expression()</span><span class="fn-desc">تنسّق معادلة المتغير بشكل نظيف بدون <code>0 + z</code> أو صيغ فاضية.</span></li>
+          <li><span class="fn-tag">verify_assignment() / verify_parametric_solution()</span><span class="fn-desc">تعوّض بالحل في المصفوفة الأصلية وتتحقق 100% إن الإجابة صحيحة، حتى في حالة الحلول اللانهائية.</span></li>
+          <li><span class="fn-tag">analyze_solution()</span><span class="fn-desc">تحدد نوع الحل (وحيد/لانهائي/مفيش)، تحسب <code>rank(A)</code> و<code>rank([A|b])</code>، وتبني قاموس النتيجة الكامل.</span></li>
+        </ul>
+        <div class="talk-points">
+          <strong>اتسأل في المناقشة:</strong>
+          <ul>
+            <li>إزاي الكود بيعرف النظام ده مفيهوش حل؟</li>
+            <li>إيه الـ Free Variables وإزاي بنعبّر عنها؟</li>
+            <li>ليه بنتحقق من الحل بالتعويض في المصفوفة الأصلية؟</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Ahmed Taha -->
+    <div class="member-card">
+      <div class="member-header">
+        <div class="avatar" style="background:#0d9488">ط</div>
+        <div class="info">
+          <div class="member-name">احمد طه</div>
+          <span class="role-badge" style="background:#ccfbf1;color:#0f766e">رسم المصفوفة — MatrixCanvas</span>
+        </div>
+      </div>
+      <div class="member-body">
+        <div class="section-title">الدوال المسؤول عنها</div>
+        <ul class="fn-list">
+          <li><span class="fn-tag ui">set_step() / _compute_grid_geometry()</span><span class="fn-desc">تستقبل بيانات الخطوة وتحسب أبعاد الخلايا ومكان الرسم تلقائياً حسب حجم المصفوفة.</span></li>
+          <li><span class="fn-tag ui">_draw_step_highlights()</span><span class="fn-desc">ترسم خلفيات ملوّنة: العمود النشط (تيل فاتح)، صف الـ Pivot (أخضر)، الصف المتأثر (أصفر)، والـ Pivot نفسه (تيل غامق).</span></li>
+          <li><span class="fn-tag ui">_draw_axis_labels()</span><span class="fn-desc">تكتب أسماء المتغيرات (x, y, z, b) فوق الأعمدة وأرقام الصفوف (R1, R2, ...) على اليسار.</span></li>
+          <li><span class="fn-tag ui">_draw_matrix_brackets_and_divider()</span><span class="fn-desc">ترسم أقواس المصفوفة (يمين ويسار) والخط المتقطع اللي يفصل المعاملات عن الثابت b.</span></li>
+          <li><span class="fn-tag ui">_draw_matrix_entries() / paintEvent()</span><span class="fn-desc">ترسم الأرقام فوق كل الخلفيات بالخط المناسب والألوان، وتجمع كل الطبقات في دالة <code>paintEvent</code> الرئيسية.</span></li>
+        </ul>
+        <div class="talk-points">
+          <strong>اتسأل في المناقشة:</strong>
+          <ul>
+            <li>إيه دور <code>QPainter</code>؟</li>
+            <li>ليه بنقسم الرسم لـ 4 خطوات منفصلة بدل دالة واحدة؟</li>
+            <li>إزاي الكود بيتعامل مع أحجام مصفوفات مختلفة (2×2 لـ 9×9)؟</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. Ahmed Wael -->
+    <div class="member-card">
+      <div class="member-header">
+        <div class="avatar" style="background:#dc2626">و</div>
+        <div class="info">
+          <div class="member-name">احمد وائل</div>
+          <span class="role-badge" style="background:#fee2e2;color:#991b1b">عرض الخطوات والنتيجة</span>
+        </div>
+      </div>
+      <div class="member-body">
+        <div class="section-title">الدوال المسؤول عنها</div>
+        <ul class="fn-list">
+          <li><span class="fn-tag ui">_build_solution_card()</span><span class="fn-desc">يبني كارت النتيجة العلوي الذي يعرض حالة الحل (Unique / Infinite / Inconsistent) والرتبة والمعادلات.</span></li>
+          <li><span class="fn-tag ui">_build_timeline_card()</span><span class="fn-desc">يبني قائمة <code>Step History</code> الجانبية التي تعرض كل خطوة ويمكن الضغط عليها للقفز إليها مباشرة.</span></li>
+          <li><span class="fn-tag ui">_populate_timeline()</span><span class="fn-desc">تعبّي قائمة الخطوات بأسماء العمليات (R1=R1/2, Swap, ...) بعد الانتهاء من الحل.</span></li>
+          <li><span class="fn-tag ui">_update_solution_card()</span><span class="fn-desc">تعرض النتيجة بادج ملوّن (أخضر/أزرق/أحمر) حسب نوع الحل، الرتبة، وحالة التحقق.</span></li>
+          <li><span class="fn-tag ui">_go_to_step()</span><span class="fn-desc">تعرض الخطوة المحددة على اللوحة، تحدّث العداد، تعرض اسم العملية، وتفعّل/تعطّل أزرار التنقل.</span></li>
+          <li><span class="fn-tag ui">keyPressEvent()</span><span class="fn-desc">تسمح للمستخدم التنقل بين الخطوات بأسهم الكيبورد ← → لما ما يكونش بيكتب في خانة.</span></li>
+        </ul>
+        <div class="talk-points">
+          <strong>اتسأل في المناقشة:</strong>
+          <ul>
+            <li>إزاي قائمة الخطوات بتتحدّث بعد كل حل؟</li>
+            <li>ليه بنستخدم <code>blockSignals</code> لما نحدث التايم لاين برمجياً؟</li>
+            <li>إيه اللي بيحصل لو ضغطت السهم لما تكون بتكتب في خانة نص؟</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. Ahmed Elfeki -->
+    <div class="member-card">
+      <div class="member-header">
+        <div class="avatar" style="background:#ca8a04">ق</div>
+        <div class="info">
+          <div class="member-name">احمد الفقي</div>
+          <span class="role-badge" style="background:#fefce8;color:#a16207">وضع الإدخال والاختبارات</span>
+        </div>
+      </div>
+      <div class="member-body">
+        <div class="section-title">الدوال المسؤول عنها</div>
+        <ul class="fn-list">
+          <li><span class="fn-tag ui">_switch_input_mode()</span><span class="fn-desc">تبدّل بين وضع الكتابة (Equations) ووضع المصفوفة (Matrix) مع مزامنة البيانات تلقائياً.</span></li>
+          <li><span class="fn-tag ui">_sync_equations_to_matrix() / _sync_matrix_to_equations()</span><span class="fn-desc">تنسخ البيانات بين الوضعين لما يكونوا صحيحين فالمستخدم ماضطرش يكتبهم من أول.</span></li>
+          <li><span class="fn-tag ui">_read_matrix() / _solve()</span><span class="fn-desc">تقرأ وتتحقق من كل الإدخالات ثم تنادي <code>solve_linear_system()</code>، وعند الخطأ تلوّن الخانة بالأحمر.</span></li>
+          <li><span class="fn-tag ui">_mark_field_error() / _clear_field_error()</span><span class="fn-desc">تضع هايلايت أحمر على الخانة الغلط وتعرض رسالة الخطأ المناسبة أو تمسحها لما يصلح.</span></li>
+          <li><span class="fn-tag test">test_solver.py</span><span class="fn-desc">مسؤول عن شرح الاختبارات الـ6 ومنطق كل حالة: تنوع الصيغ، الأخطاء، الحل الوحيد، عدم الاتساق، الحلول اللانهائية.</span></li>
+        </ul>
+        <div class="talk-points">
+          <strong>اتسأل في المناقشة:</strong>
+          <ul>
+            <li>إزاي الكود بيلوّن الخانة الغلط بالأحمر؟</li>
+            <li>ليه عملنا <code>test_solver.py</code>؟ إيه فايدة الـ Unit Tests؟</li>
+            <li>إزاي بنتأكد إن المزامنة بين وضعي الإدخال شغالة صح؟</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end team-grid -->
+
+  <!-- Shared Responsibility -->
+  <div style="margin-top:36px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px">
+    <h3 style="margin-bottom:14px">📌 ملاحظات مشتركة للجميع</h3>
+    <ul style="margin:0;padding-right:20px;color:#334155;line-height:2">
+      <li>البرنامج يتشغّل بـ <code>python main.py</code> — محتاج <code>pip install PyQt5</code> أول مرة.</li>
+      <li>الاختبارات تشتغل بـ <code>python -m unittest -v test_solver.py</code>.</li>
+      <li>المصفوفة بتُكتب بـ <code>Fraction</code> مش <code>float</code> علشان دقة 100% بدون أخطاء تقريب.</li>
+      <li>الكود كامل على GitHub: <a href="https://github.com/adhameltantawi/row-reduce" style="color:var(--teal);font-weight:700">https://github.com/adhameltantawi/row-reduce</a></li>
+      <li>الشرح التفصيلي للكود موجود في <code>project_guide.html</code> في نفس المجلد.</li>
+    </ul>
+  </div>
+
+  <footer>RowReduce — Linear Algebra Team Project</footer>
+</div>
+
+</body>
+</html>
